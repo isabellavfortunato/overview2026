@@ -2,9 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Só o e-mail da Isabella entra. Trocar EMAIL_DA_ISABELLA pelo e-mail de login.
+    // Só o e-mail da Isabella entra.
     function isabella() {
-      return request.auth != null && request.auth.token.email == 'EMAIL_DA_ISABELLA';
+      return request.auth != null && request.auth.token.email == 'isavfortunato@gmail.com';
     }
 
     function conjuntoValido(nome, d) {
