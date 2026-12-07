@@ -470,21 +470,26 @@ async function carregarArquivo(arquivo) {
     const json = JSON.parse(await arquivo.text());
     const conj = json && json.conjuntos;
     if (!conj || typeof conj !== 'object') throw new Error('Este arquivo não é o arquivo de dados do panorama.');
-    const lote = writeBatch(db);
-    let total = 0;
-    for (const nome of Object.keys(CONJUNTOS)) {
-      if (!Array.isArray(conj[nome])) continue;
-      const linhas = conj[nome].slice(0, 2000).map((l) => limparLinha(nome, l));
-      lote.set(doc(db, 'panorama', nome), {linhas, atualizadoEm: Date.now()});
-      total++;
+    const nomes = Object.keys(CONJUNTOS).filter((nome) => Array.isArray(conj[nome]));
+    if (!nomes.length) throw new Error('O arquivo não tem nenhum conjunto de dados conhecido.');
+    // Grava cada conjunto separado: se um for recusado, os outros entram.
+    const resultados = await Promise.allSettled(nomes.map((nome) => {
+      const lote = writeBatch(db);
+      lote.set(doc(db, 'panorama', nome), {linhas: conj[nome].slice(0, 2000).map((l) => limparLinha(nome, l)), atualizadoEm: Date.now()});
+      return lote.commit();
+    }));
+    const recusados = nomes.filter((nome, i) => resultados[i].status === 'rejected');
+    if (recusados.length === nomes.length) throw Object.assign(new Error('nada'), {code: 'permission-denied'});
+    if (recusados.length) {
+      msg.textContent = 'Parte dos dados entrou, mas o Firebase recusou: ' + recusados.join(', ') + '. Cole as regras novas no Firebase e carregue o arquivo de novo.';
+      aviso('Dados atualizados em parte.');
+      return;
     }
-    if (!total) throw new Error('O arquivo não tem nenhum conjunto de dados conhecido.');
-    await lote.commit();
     msg.textContent = '';
     $('caixa-carregar').hidden = true;
     aviso('Dados atualizados.');
   } catch (e) {
-    msg.textContent = e && e.message && !String(e.code || '').includes('permission') ? e.message : 'Não foi possível salvar. Confira se as regras do Firestore foram publicadas.';
+    msg.textContent = e && e.message && !String(e.code || '').includes('permission') ? e.message : 'Não foi possível salvar. Confira se as regras do Firestore foram publicadas com o e-mail isavfortunato@gmail.com.';
   }
 }
 
