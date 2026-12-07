@@ -60,6 +60,8 @@ h3{font-size:19px;font-weight:500;margin:16px 0 8px}
 .g-docs .card{border-top:4px solid var(--roxo)}
 .g-orc .card:nth-child(n+3) .val,.g-docs .card:nth-child(n+3) .val{color:var(--alerta)}
 .t-orc{color:var(--azul)} .t-docs{color:var(--roxo)}
+.g-canal .card{border-top:4px solid #2e8b57}
+.g-origem .card{border-top:4px solid var(--azul)}
 .tabwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-top:12px;-webkit-overflow-scrolling:touch}
 table{width:max-content;min-width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -124,6 +126,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px s
     <button type="button" class="aba" role="tab" data-aba="receita" aria-selected="true">Receita</button>
     <button type="button" class="aba" role="tab" data-aba="documentos" aria-selected="false">Documentos e ticket</button>
     <button type="button" class="aba" role="tab" data-aba="fora" aria-selected="false">O que não entrou</button>
+    <button type="button" class="aba" role="tab" data-aba="origem" aria-selected="false">Origem dos clientes</button>
     <button type="button" class="aba" role="tab" data-aba="servicos" aria-selected="false">Serviços mais vendidos</button>
     <button type="button" class="aba" role="tab" data-aba="parceiros" aria-selected="false">Parceiros</button>
     <button type="button" class="aba" role="tab" data-aba="cartorio" aria-selected="false">Cartório e envio</button>
@@ -133,6 +136,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px s
   <section class="sec" id="receita" role="tabpanel"></section>
   <section class="sec" id="documentos" role="tabpanel" hidden></section>
   <section class="sec" id="fora" role="tabpanel" hidden></section>
+  <section class="sec" id="origem" role="tabpanel" hidden></section>
   <section class="sec" id="servicos" role="tabpanel" hidden></section>
   <section class="sec" id="parceiros" role="tabpanel" hidden></section>
   <section class="sec" id="cartorio" role="tabpanel" hidden></section>

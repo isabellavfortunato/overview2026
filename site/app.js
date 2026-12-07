@@ -23,7 +23,9 @@ const CONJUNTOS = {
   cartorio_margem: ['ordem', 'mes', 'cobrado', 'apostilamentos', 'materializacoes', 'semelhanca_firma', 'margem', 'orcamentos', 'orc_tabela_antiga', 'fora_tabela', 'orc_fora'],
   diligencia_cartorio: ['ordem', 'mes', 'diligencia_cartorio', 'orcamentos'],
   docs_nao_entrou: ['ordem', 'mes', 'docs_aguardando', 'docs_nao_aprovado'],
-  servicos: ['servico', 'documentos', 'paginas', 'orcamentos', 'valor']
+  servicos: ['servico', 'documentos', 'paginas', 'orcamentos', 'valor'],
+  origem: ['nome', 'orcamentos', 'aprovados', 'orcado', 'recebido'],
+  atendimento: ['nome', 'orcamentos', 'aprovados', 'orcado', 'recebido']
 };
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro'];
 
@@ -174,7 +176,7 @@ function desenhar() {
   const c = calcular();
   const {t} = c;
   $('lead').innerHTML = `De janeiro a novembro, entraram <b>${esc(brl(t.traducao))}</b> de tradução em <b>${esc(num(t.aprovados))}</b> orçamentos aprovados, com ticket médio de <b>${esc(brl(t.ticket))}</b>. Ficaram de fora <b>${esc(brl(t.nao_entrou))}</b> entre orçamentos aguardando resposta e não aprovados.`;
-  desenharReceita(c); desenharDocumentos(c); desenharFora(c); desenharServicos(c); desenharParceiros(c); desenharCartorio(c); desenharPendencias();
+  desenharReceita(c); desenharDocumentos(c); desenharFora(c); desenharOrigem(); desenharServicos(c); desenharParceiros(c); desenharCartorio(c); desenharPendencias();
 }
 
 function graficoBarras(linhas) {
@@ -278,6 +280,52 @@ function desenharFora(c) {
       ['Documentos não aprovados', (m) => semDado(num)(m.docs_nao_aprovado)], ['Documentos que não entraram', (m) => semDado(num)(m.docs_fora)]], foraMes,
       [['Total', num(fora.orc_aguardando), num(fora.orc_nao_aprovado), num(fora.orc_fora), num(fora.docs_aguardando), num(fora.docs_nao_aprovado), num(fora.docs_fora)]])}
     <p class="nota">Os orçamentos vêm do resumo do mês do CRM, de janeiro a novembro. O CRM não traz os documentos dos orçamentos que não entraram, por isso os documentos vêm da planilha de status, de janeiro a outubro, sem orçamentos repetidos entre abas.</p>`;
+}
+
+function resumoGrupo(linhas) {
+  const tot = linhas.reduce((a, l) => a + n(l.orcamentos), 0);
+  const totRec = linhas.reduce((a, l) => a + n(l.recebido), 0);
+  return linhas.map((l) => ({...l, parte: tot ? n(l.orcamentos) / tot : null, taxa: n(l.orcamentos) ? n(l.aprovados) / n(l.orcamentos) : null,
+    parte_rec: totRec ? n(l.recebido) / totRec : null, ticket: n(l.aprovados) ? r2(n(l.recebido) / n(l.aprovados)) : null}))
+    .sort((a, b) => n(b.orcamentos) - n(a.orcamentos));
+}
+
+function cardGrupo(l, rotulo) {
+  if (!l) return card(rotulo, '—', 'Sem dado no relatório');
+  return card(rotulo, num(l.orcamentos) + ' orçamentos',
+    `${esc(pct(l.parte))} de todos os orçamentos<br>${esc(num(l.aprovados))} aprovados (${esc(pct(l.taxa))})<br>${esc(brl(l.recebido))} recebidos`);
+}
+
+function desenharOrigem() {
+  const origem = resumoGrupo(dados.origem || []);
+  const atend = resumoGrupo(dados.atendimento || []);
+  const acha = (lista, nome) => lista.find((l) => String(l.nome).toLowerCase() === nome);
+  const totO = origem.reduce((a, l) => a + n(l.orcamentos), 0);
+  const totA = atend.reduce((a, l) => a + n(l.orcamentos), 0);
+  const colunas = [['Como chegou', (l) => l.nome, 'esq'], ['Orçamentos', (l) => num(l.orcamentos)], ['Parte dos orçamentos', (l) => pct(l.parte)],
+    ['Aprovados', (l) => num(l.aprovados)], ['Aprovação', (l) => pct(l.taxa)], ['Valor orçado', (l) => brl(l.orcado)], ['Recebido', (l) => brl(l.recebido)],
+    ['Parte do recebido', (l) => pct(l.parte_rec)], ['Ticket médio', (l) => brl(l.ticket)]];
+  const rodape = (lista, tot) => [['Total', num(tot), '100,0%', num(lista.reduce((a, l) => a + n(l.aprovados), 0)),
+    pct(tot ? lista.reduce((a, l) => a + n(l.aprovados), 0) / tot : null), brl(r2(lista.reduce((a, l) => a + n(l.orcado), 0))),
+    brl(r2(lista.reduce((a, l) => a + n(l.recebido), 0))), '100,0%', '']];
+  const colA = colunas.map((c2, i) => i === 0 ? ['Meio de comunicação', c2[1], 'esq'] : c2);
+  $('origem').innerHTML = `
+    <h2>De onde vêm os clientes</h2>
+    <p class="nota" style="margin-top:0">Do relatório Origem e atendimento do CRM, de janeiro até 4 de dezembro de 2026. Por isso o total de orçamentos aqui (${esc(num(totO))}) é um pouco maior que o das outras abas, que vão até novembro.</p>
+    <div class="cards g-origem" style="margin-top:12px">
+      ${cardGrupo(acha(origem, 'indicação'), 'Indicação')}
+      ${cardGrupo(acha(origem, 'google'), 'Google')}
+      ${cardGrupo(acha(origem, 'site'), 'Site')}
+    </div>
+    ${tabela(colunas, origem, rodape(origem, totO))}
+    <p class="nota">Parceiro são os escritórios e tradutores que mandam trabalho. Retorno é cliente que já tinha feito orçamento antes. "(sem origem)" são orçamentos em que a origem não foi preenchida no CRM.</p>
+    <h2>Meio de comunicação mais usado</h2>
+    <div class="cards g-canal">
+      ${cardGrupo(acha(atend, 'whatsapp'), 'WhatsApp')}
+      ${cardGrupo(acha(atend, 'e-mail'), 'E-mail')}
+    </div>
+    ${tabela(colA, atend, rodape(atend, totA))}
+    <p class="nota">"(sem atendimento)" são orçamentos em que o meio de comunicação não foi preenchido no CRM. Os atendimentos que misturam 2 meios aparecem separados, como estão no relatório.</p>`;
 }
 
 function desenharServicos(c) {

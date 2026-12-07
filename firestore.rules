@@ -8,7 +8,7 @@ service cloud.firestore {
     }
 
     function conjuntoValido(nome, d) {
-      return nome in ['resumo', 'parceiros', 'cartorio_dez', 'tabela_cartorio', 'cartorio_margem', 'diligencia_cartorio', 'docs_nao_entrou', 'servicos']
+      return nome.matches('^[a-z_]{1,40}$')
         && d.keys().hasOnly(['linhas', 'atualizadoEm'])
         && d.linhas is list && d.linhas.size() <= 2000
         && d.atualizadoEm is int && d.atualizadoEm > 0 && d.atualizadoEm <= 99999999999999;
